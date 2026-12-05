@@ -141,7 +141,8 @@ export function errorText(error, language) {
   if (!table) {
     return String(error?.message ?? error);
   }
-  return pick(table, language).replace('%s', error.detail || '?');
+  const detail = error.detail || '?';
+  return pick(table, language).replace('%s', () => detail);
 }
 
 /** The explanation in the four languages: the connection status, an action failure. */

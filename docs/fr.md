@@ -111,7 +111,7 @@ peuvent chacun être masqués dans les réglages du widget.
   minutes, pour qu'une scène qui y répond ne boucle pas.
 - **Plafond quotidien Automate atteint** : les messages des dernières 24 heures
   ont atteint le plafond de la configuration. Une fois, jusqu'à ce que le
-  compte redescende. Variable : `limit`.
+  compte redescende. Un message refusé au plafond déclenche aussi **Message Automate non envoyé** (raison : plafond quotidien atteint). Variable : `limit`.
 
 ### Actions
 

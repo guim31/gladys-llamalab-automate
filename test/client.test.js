@@ -31,6 +31,7 @@ test('each answer of the endpoint has its kind', () => {
   assert.equal(kind(400, PAGES.missingTo), ERROR_KINDS.REFUSED);
   assert.equal(errorOfResponse({ status: 400, body: PAGES.missingTo }).detail, 'to');
   assert.equal(kind(400, PAGES.badValue), ERROR_KINDS.REFUSED);
+  assert.equal(errorOfResponse({ status: 400, body: PAGES.badValue }).detail, 'HTTP 400');
   assert.equal(kind(429), ERROR_KINDS.THROTTLED);
   assert.equal(kind(500), ERROR_KINDS.UNCERTAIN);
   assert.equal(kind(302), ERROR_KINDS.UNCERTAIN);

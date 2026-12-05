@@ -265,6 +265,31 @@ test('the daily cap stops the messages over a sliding 24 h, and fires once', asy
   assert.equal(events(world.fake, TRIGGERS.DAILY_LIMIT).length, 2);
 });
 
+test('messages sent at once cannot overshoot the cap', async (t) => {
+  const world = await createWorld({ config: { ...BASE_CONFIG, daily_limit: 2 } });
+  t.after(() => world.app.stop());
+  const acks = await Promise.all([1, 2, 3, 4].map((n) => send(world, { message: String(n) })));
+  assert.deepEqual(
+    acks.map((ack) => ack.success),
+    [true, true, false, false],
+  );
+  assert.equal(world.automate.calls.length, 2);
+});
+
+test('a restart at the cap does not fire the trigger again', async (t) => {
+  const first = await createWorld({ config: { ...BASE_CONFIG, daily_limit: 1 } });
+  await send(first, { message: 'x' });
+  assert.equal(events(first.fake, TRIGGERS.DAILY_LIMIT).length, 1);
+  await first.app.stop();
+  const world = await createWorld({
+    config: { ...BASE_CONFIG, daily_limit: 1 },
+    stored: first.store.data,
+  });
+  t.after(() => world.app.stop());
+  assert.equal((await send(world, { message: 'x' })).success, false);
+  assert.equal(events(world.fake, TRIGGERS.DAILY_LIMIT).length, 0);
+});
+
 test('the count survives a restart (stored under /data)', async (t) => {
   const first = await createWorld();
   await send(first, { message: 'x' });
@@ -333,6 +358,15 @@ test('a long Gladys message is cut to 2 KB rather than lost', async (t) => {
   assert.ok(payload.endsWith('…'));
 });
 
+test('a long Gladys message with an image keeps the note whole', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  await world.fake.sendMessage({ enabled: true }, { text: 'a'.repeat(3000), file: 'data:x' });
+  const { payload } = world.automate.messages[0];
+  assert.ok(Buffer.byteLength(JSON.stringify(payload)) <= 2048);
+  assert.ok(payload.endsWith('…\n\nImage not sent: an Automate message holds 2 KB.'));
+});
+
 test('a Gladys message that fails is reported to the core, never resent', async (t) => {
   const world = await createWorld();
   t.after(() => world.app.stop());
@@ -390,6 +424,9 @@ test('the widget: state, count, last message, last failure, test button', async 
   content = await rows(world, { show_last_failure: false, show_test_button: false });
   assert.equal(content.components.length, 1);
   assert.equal(content.components[0].items.length, 3);
+  const unknown = await world.fake.widgetAction(WIDGET_KEY, 'other');
+  assert.equal(unknown.success, false);
+  assert.equal(typeof unknown.error.fr, 'string');
 
   const notConfigured = await createWorld({ config: {} });
   t.after(() => notConfigured.app.stop());

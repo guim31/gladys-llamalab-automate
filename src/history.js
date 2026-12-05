@@ -19,13 +19,14 @@ export class History {
   constructor({ store, now }) {
     this.store = store;
     this.now = now;
-    this.data = { sent: [], lastSent: null, lastError: null };
+    this.data = { sent: [], lastSent: null, lastError: null, alerted: false };
   }
 
   async load() {
     const stored = await this.store.load();
     const sent = Array.isArray(stored?.sent)
-      ? stored.sent.filter((time) => Number.isFinite(time))
+      ? // A time ahead of now (a clock set back) would hold a place for too long.
+        stored.sent.filter((time) => Number.isFinite(time) && time <= this.now().getTime())
       : [];
     this.data = {
       sent,
@@ -34,6 +35,7 @@ export class History {
         stored?.lastError && typeof stored.lastError.kind === 'string'
           ? { kind: stored.lastError.kind, at: String(stored.lastError.at) }
           : null,
+      alerted: stored?.alerted === true,
     };
     this.prune();
   }
@@ -66,6 +68,14 @@ export class History {
       this.data.lastSent = now.toISOString();
     }
     this.save();
+  }
+
+  /** Whether daily_limit_reached fired for the current run over the cap. */
+  setAlerted(alerted) {
+    if (this.data.alerted !== alerted) {
+      this.data.alerted = alerted;
+      this.save();
+    }
   }
 
   recordFailure(kind) {

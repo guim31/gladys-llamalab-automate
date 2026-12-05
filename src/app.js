@@ -76,7 +76,7 @@ export function registerHandlers(gladys, options = {}) {
   let client = null;
   let secretRefused = false; // Automate refused the secret of this configuration
   let generation = 0; // bumped at each configuration: stale answers are ignored
-  let limitAlerted = false; // daily_limit_reached fired, re-armed once under the cap
+  let inFlight = 0; // messages being sent: they hold a place under the cap
   let lastStatus = null; // the last connection status published, to publish changes only
   let appliedRaw = null; // the configuration applied last, as received
   const lastFailureEvent = new Map(); // reason → time of the last delivery_failed event
@@ -155,16 +155,18 @@ export function registerHandlers(gladys, options = {}) {
 
   // --- Daily cap -----------------------------------------------------------------
 
-  function checkLimit() {
+  // Whether the trigger fired is stored (history.data.alerted): a restart at
+  // the cap does not fire it again.
+  function checkLimit(limit) {
     const count = history.count();
-    if (count < config.daily_limit) {
-      limitAlerted = false;
+    if (count < limit) {
+      history.setAlerted(false);
       return;
     }
-    if (!limitAlerted) {
-      limitAlerted = true;
+    if (!history.data.alerted) {
+      history.setAlerted(true);
       logger.warn(`Daily cap reached: ${count} message(s) in 24 h`);
-      fire(TRIGGERS.DAILY_LIMIT, { limit: config.daily_limit });
+      fire(TRIGGERS.DAILY_LIMIT, { limit });
     }
   }
 
@@ -190,10 +192,12 @@ export function registerHandlers(gladys, options = {}) {
         throw configError;
       }
       const message = build(settings);
-      checkLimit();
-      if (history.count() >= settings.daily_limit) {
+      checkLimit(settings.daily_limit);
+      // Messages still on their way count: a burst cannot overshoot the cap.
+      if (history.count() + inFlight >= settings.daily_limit) {
         throw new AutomateError(ERROR_KINDS.DAILY_LIMIT, 'Daily cap reached');
       }
+      inFlight += 1;
       try {
         await sender.send(message, { timeoutMs });
       } catch (err) {
@@ -202,6 +206,9 @@ export function registerHandlers(gladys, options = {}) {
         }
         logger.debug(`Endpoint not reached, second try: ${err.message}`);
         await sender.send(message, { timeoutMs });
+      } finally {
+        // Released just before the message is recorded (no await in between).
+        inFlight -= 1;
       }
     } catch (err) {
       if (err?.uncertain) {
@@ -213,7 +220,7 @@ export function registerHandlers(gladys, options = {}) {
         await publishStatus();
       }
       deliveryLog.fail(`Message not sent (${origin}): ${err?.message}`);
-      checkLimit();
+      checkLimit(settings.daily_limit);
       refreshWidget();
       if (origin !== 'test') {
         const event = failed(origin, err, settings);
@@ -232,7 +239,7 @@ export function registerHandlers(gladys, options = {}) {
       secretRefused = false;
       await publishStatus();
     }
-    checkLimit();
+    checkLimit(settings.daily_limit);
     refreshWidget();
     return { count: history.count(), limit: settings.daily_limit };
   }
@@ -305,6 +312,7 @@ export function registerHandlers(gladys, options = {}) {
     return buildWidgetContent(
       {
         configured: configError === null,
+        secretRefused,
         count: history.count(),
         limit: config.daily_limit,
         lastSent,
@@ -318,7 +326,7 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onWidgetAction(WIDGET_KEY, async (actionKey) => {
     if (actionKey !== TEST_ACTION) {
-      throw new Error(`Unknown widget action "${actionKey}"`);
+      throw new ActionFailure(each(REPORT_TEXT, (t) => t.failed(`"${actionKey}"?`)));
     }
     // A toast holds 200 characters.
     const fit = (report) =>

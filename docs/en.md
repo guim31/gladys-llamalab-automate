@@ -105,7 +105,7 @@ can each be hidden in the settings of the widget.
   `origin`, `error`. At most once per reason every 15 minutes, so a scene
   answering it cannot loop.
 - **Automate daily cap reached**: the messages of the last 24 hours reached the
-  cap of the configuration. Once, until the count drops below. Variable:
+  cap of the configuration. Once, until the count drops below. A message refused at the cap also fires **Automate message not sent** (reason: daily cap reached). Variable:
   `limit`.
 
 ### Actions

@@ -112,7 +112,7 @@ ocultarse por separado en los ajustes del widget.
   cada 15 minutos, para que una escena que responda no entre en bucle.
 - **Límite diario de Automate alcanzado**: los mensajes de las últimas 24 horas
   han alcanzado el límite de la configuración. Una vez, hasta que el número
-  baje. Variable: `limit`.
+  baje. Un mensaje rechazado en el límite también activa **Mensaje de Automate no enviado** (motivo: límite diario alcanzado). Variable: `limit`.
 
 ### Acciones
 

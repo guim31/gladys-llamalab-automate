@@ -114,7 +114,7 @@ Widgets einzeln ausblenden.
   keine Schleife bildet.
 - **Automate-Tageslimit erreicht**: Die Nachrichten der letzten 24 Stunden haben
   das Limit der Konfiguration erreicht. Einmal, bis die Zahl wieder sinkt.
-  Variable: `limit`.
+  Eine am Limit abgelehnte Nachricht löst außerdem **Automate-Nachricht nicht gesendet** aus (Grund: Tageslimit erreicht). Variable: `limit`.
 
 ### Aktionen
 

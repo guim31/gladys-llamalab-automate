@@ -87,8 +87,11 @@ export function fromGladysMessage(gladysMessage, contact, config) {
   const { text, file } = gladysMessage ?? {};
   let body = asText(text);
   if (file) {
+    // The note is kept whole: the text is cut to leave room for it.
     const note = pick(IMAGE_DROPPED, config.language);
-    body = body === '' ? note : `${body}\n\n${note}`;
+    // The two JSON strings share one pair of quotes once joined.
+    const room = MAX_PAYLOAD_BYTES - payloadBytes(`\n\n${note}`) + 2;
+    body = body === '' ? note : `${fitText(body, room)}\n\n${note}`;
   }
   if (body === '') {
     throw new AutomateError(ERROR_KINDS.EMPTY_MESSAGE, 'Empty message');

@@ -115,7 +115,7 @@ export function errorOfResponse({ status, body }) {
     const what = field ? `: ${field}` : '';
     return new AutomateError(ERROR_KINDS.REFUSED, `Message refused (HTTP ${status}${what})`, {
       status,
-      detail: field,
+      detail: field || `HTTP ${status}`,
     });
   }
   // 5xx (the server may have passed it on before failing), a redirect, or an

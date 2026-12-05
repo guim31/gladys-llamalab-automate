@@ -112,7 +112,7 @@ export function formatWhen(iso, language, now) {
   return `${day} ${time}`.slice(0, 40);
 }
 
-function stateRow(configured, lastError, language) {
+function stateRow(configured, secretRefused, language) {
   const row = (key, color, icon) => ({
     label: pick(TEXT.state, language),
     value: pick(TEXT[key], language),
@@ -122,7 +122,7 @@ function stateRow(configured, lastError, language) {
   if (!configured) {
     return row('notConfigured', WIDGET_COLORS.WARNING);
   }
-  if (lastError?.kind === ERROR_KINDS.SECRET_REFUSED) {
+  if (secretRefused) {
     return row('secretRefused', WIDGET_COLORS.DANGER, 'alert-triangle');
   }
   return row('ready', WIDGET_COLORS.SUCCESS, 'check-circle');
@@ -132,6 +132,7 @@ function stateRow(configured, lastError, language) {
  * The content of the widget.
  * @param {object} state
  * @param {boolean} state.configured
+ * @param {boolean} [state.secretRefused] Automate refused the secret of this configuration
  * @param {number} state.count messages counted over the last 24 hours
  * @param {number} state.limit the daily cap
  * @param {string|null} state.lastSent ISO time of the last message accepted
@@ -141,7 +142,7 @@ function stateRow(configured, lastError, language) {
  * @param {{ show_last_failure?: boolean, show_test_button?: boolean }} [settings] widget settings
  */
 export function buildWidgetContent(
-  { configured, count, limit, lastSent, lastError, now },
+  { configured, secretRefused = false, count, limit, lastSent, lastError, now },
   language,
   settings = {},
 ) {
@@ -154,7 +155,7 @@ export function buildWidgetContent(
     sentColor = WIDGET_COLORS.WARNING;
   }
   const items = [
-    stateRow(configured, lastError, language),
+    stateRow(configured, secretRefused, language),
     { label: pick(TEXT.sent, language), value: `${count} / ${limit}`, color: sentColor },
     {
       label: pick(TEXT.lastSent, language),
