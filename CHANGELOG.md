@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - Send messages to the "Cloud message receive" block of LlamaLab Automate flows
@@ -27,3 +29,6 @@ the notes of the version's GitHub Release.
   twice.
 - Documentation in English, French, German and Spanish, with the receiving
   flow to build in Automate.
+
+[Unreleased]: https://github.com/guim31/gladys-llamalab-automate/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-llamalab-automate/releases/tag/v1.0.0
