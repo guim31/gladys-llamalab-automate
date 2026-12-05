@@ -30,6 +30,18 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- The Automate **secret** (configuration, kept by Gladys): it travels only in
+  the JSON body of the HTTPS request to `llamalab.com`, never in a URL nor in
+  the logs. Anyone holding it can send messages to the Google account it was
+  generated for: revoke it by generating a new one on llamalab.com.
+- `/data/automate-state.json`: the times of the messages of the last 24 hours
+  (the daily cap), the time of the last message and the kind of the last
+  failure. No secret, account or message text is stored.
+- Network: outgoing HTTPS to `llamalab.com` only; nothing listens. The messages
+  are not end-to-end encrypted (LlamaLab and Google can read them).
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+LlamaLab Automate, its cloud endpoint and Google's push service.

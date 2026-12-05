@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-llamalab-automate",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Gladys Assistant integration: run LlamaLab Automate flows on Android from Gladys scenes and messages (Automate cloud messages).",
   "type": "module",
   "main": "index.js",
   "scripts": {

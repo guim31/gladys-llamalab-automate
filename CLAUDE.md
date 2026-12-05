@@ -31,16 +31,18 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+index.js                          SDK wiring only: registerHandlers() then connect()
+src/app.js                        handlers: scene action, onSendMessage, test action, widget, triggers, daily cap
+src/automate/client.js            the cloud message endpoint: body, answers → error kinds, uncertain vs not sent
+src/automate/http.js              HTTPS POST with a deadline; says whether the body left (error.sent)
+src/message.js                    scene fields / Gladys message / test → { to, device, priority, payload }
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), device list, "My account"
+src/history.js                    sliding 24 h count, last message, last failure (persisted by src/store.js)
+src/store.js, src/log.js          /data/automate-state.json; failures logged once
+src/texts.js, src/widgets.js      four-language texts; the dashboard widget
+gladys-assistant-integration.json manifest (type communication, contact_schema, scene action, triggers, widget)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, fake Gladys of the SDK + test/helpers/fakeAutomate.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +261,22 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## LlamaLab Automate (intégration)
+
+- Point d'accès : `POST https://llamalab.com/automate/cloud/message`, JSON
+  `{ secret, to, device?, priority, payload }` (doc : https://llamalab.com/automate/cloud/). `device` est la
+  « marque » de l'appareil au sens d'Automate (fabricant puis modèle, casse comprise, placeholder du site
+  `MANUFACTURER model`) ; absent = tous les appareils du compte. `priority` : `normal` ou `high`. Payload 2 Ko au plus.
+- Réponses observées le 05/12/2026 (fixtures `test/fixtures/automate/`) : page HTML, `<h1>Error N</h1><p>champ</p>`.
+  400 `secret` sans secret, 400 `to` sans destinataire (vérifié **avant** le secret), 400 vide pour une priorité
+  inconnue (vérifiée avant le secret), 401 `secret` pour un secret faux. La taille du payload n'est pas vérifiée
+  avant le secret. Succès : 2xx (non observé, pas de compte réel).
+- **Aucun moyen de vérifier un secret sans envoyer** : rien au démarrage ; le statut passe au rouge sur un 401 et
+  revient au vert au premier message accepté ou à un changement de configuration.
+- **Un message incertain n'est jamais renvoyé** (délai dépassé après l'envoi du corps, 5xx, redirection) : il
+  compte dans le plafond. Seule une requête sûrement pas partie (`error.sent === false` dans `http.js` :
+  DNS, connexion refusée, TLS) est retentée une fois, et jamais pour un message Gladys (ack en 5 s).
+- Le secret est généré par OAuth Google sur llamalab.com ; en générer un nouveau révoque l'ancien.
+- Type `communication` (`messaging.receive: false`) : les messages Gladys partent pour les utilisateurs qui
+  cochent `enabled` dans « Mon compte » ; `contact_schema` sans `default` (le cœur ne les applique pas).

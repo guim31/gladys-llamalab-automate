@@ -1,177 +1,721 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "communication",
+  "name": "LlamaLab Automate",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Run LlamaLab Automate flows on your Android phone from Gladys scenes and messages.",
+    "fr": "Lancez des flux LlamaLab Automate sur votre Android depuis les scènes et messages de Gladys.",
+    "de": "Starte LlamaLab-Automate-Flows auf deinem Android-Telefon aus Gladys-Szenen und -Nachrichten.",
+    "es": "Ejecute flujos de LlamaLab Automate en su Android desde las escenas y mensajes de Gladys."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-llamalab-automate:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-llamalab-automate/main/cover.png",
+  "categories": ["notifications", "services"],
+  "transports": ["cloud"],
+  "messaging": {
+    "receive": false
+  },
+  "contact_schema": [
+    {
+      "key": "phone",
+      "type": "section",
+      "label": {
+        "en": "Gladys messages in Automate",
+        "fr": "Messages de Gladys dans Automate",
+        "de": "Gladys-Nachrichten in Automate",
+        "es": "Mensajes de Gladys en Automate"
+      },
+      "description": {
+        "en": "Turn it on to receive the messages Gladys sends you on your Android phone, as the payload of a \"Cloud message receive\" block.",
+        "fr": "Activez-le pour recevoir sur votre téléphone Android les messages que Gladys vous envoie, comme contenu d'un bloc « Cloud message receive ».",
+        "de": "Schalte es ein, um die Nachrichten von Gladys auf deinem Android-Telefon als Nutzlast eines „Cloud message receive“-Blocks zu erhalten.",
+        "es": "Actívelo para recibir en su teléfono Android los mensajes que Gladys le envía, como contenido de un bloque «Cloud message receive»."
+      }
+    },
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "label": {
+        "en": "Send my Gladys messages to Automate",
+        "fr": "Envoyer mes messages Gladys à Automate",
+        "de": "Meine Gladys-Nachrichten an Automate senden",
+        "es": "Enviar mis mensajes de Gladys a Automate"
+      },
+      "required": false
+    },
+    {
+      "key": "account",
+      "type": "string",
+      "label": {
+        "en": "My Google account (optional)",
+        "fr": "Mon compte Google (facultatif)",
+        "de": "Mein Google-Konto (optional)",
+        "es": "Mi cuenta de Google (opcional)"
+      },
+      "description": {
+        "en": "Empty: the account of the configuration.",
+        "fr": "Vide : le compte de la configuration.",
+        "de": "Leer: das Konto der Konfiguration.",
+        "es": "Vacío: la cuenta de la configuración."
+      },
+      "placeholder": {
+        "en": "address@gmail.com",
+        "fr": "adresse@gmail.com",
+        "de": "adresse@gmail.com",
+        "es": "direccion@gmail.com"
+      },
+      "required": false
+    },
+    {
+      "key": "device",
+      "type": "string",
+      "label": {
+        "en": "My device (optional)",
+        "fr": "Mon appareil (facultatif)",
+        "de": "Mein Gerät (optional)",
+        "es": "Mi dispositivo (opcional)"
+      },
+      "description": {
+        "en": "A name of the device list of the configuration. Empty: every device of the account.",
+        "fr": "Un nom de la liste des appareils de la configuration. Vide : tous les appareils du compte.",
+        "de": "Ein Name aus der Geräteliste der Konfiguration. Leer: alle Geräte des Kontos.",
+        "es": "Un nombre de la lista de dispositivos de la configuración. Vacío: todos los dispositivos de la cuenta."
+      },
+      "required": false
+    },
+    {
+      "key": "priority",
+      "type": "select",
+      "label": {
+        "en": "Priority of my messages",
+        "fr": "Priorité de mes messages",
+        "de": "Priorität meiner Nachrichten",
+        "es": "Prioridad de mis mensajes"
+      },
+      "description": {
+        "en": "Empty: the priority of the configuration.",
+        "fr": "Vide : la priorité de la configuration.",
+        "de": "Leer: die Priorität der Konfiguration.",
+        "es": "Vacío: la prioridad de la configuración."
+      },
+      "required": false,
+      "options": [
+        {
+          "value": "normal",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale",
+            "de": "Normal",
+            "es": "Normal"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "en": "High (wakes the phone)",
+            "fr": "Haute (réveille le téléphone)",
+            "de": "Hoch (weckt das Telefon)",
+            "es": "Alta (despierta el teléfono)"
+          }
+        }
+      ]
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect Automate",
+        "fr": "Connecter Automate",
+        "de": "Automate verbinden",
+        "es": "Conectar Automate"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "On llamalab.com/automate/cloud, generate a secret with your Google account and paste it below. In Automate, start a flow beginning with a \"Cloud message receive\" block: the documentation shows one.",
+        "fr": "Sur llamalab.com/automate/cloud, générez un secret avec votre compte Google et collez-le ci-dessous. Dans Automate, lancez un flux qui commence par un bloc « Cloud message receive » : la documentation en montre un.",
+        "de": "Erzeuge auf llamalab.com/automate/cloud mit deinem Google-Konto ein Geheimnis und füge es unten ein. Starte in Automate einen Flow, der mit einem „Cloud message receive“-Block beginnt: Die Dokumentation zeigt einen.",
+        "es": "En llamalab.com/automate/cloud, genere un secreto con su cuenta de Google y péguelo a continuación. En Automate, inicie un flujo que empiece con un bloque «Cloud message receive»: la documentación muestra uno."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://llamalab.com/automate/cloud/",
+          "label": {
+            "en": "Automate cloud messages (secret)",
+            "fr": "Messages cloud d'Automate (secret)",
+            "de": "Automate-Cloud-Nachrichten (Geheimnis)",
+            "es": "Mensajes en la nube de Automate (secreto)"
+          }
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.llamalab.automate",
+          "label": {
+            "en": "Automate on Google Play",
+            "fr": "Automate sur Google Play",
+            "de": "Automate bei Google Play",
+            "es": "Automate en Google Play"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "secret",
+      "type": "secret",
+      "label": {
+        "en": "Secret",
+        "fr": "Secret",
+        "de": "Geheimnis",
+        "es": "Secreto"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Generated on llamalab.com/automate/cloud. Stored by Gladys, never written in the logs. A new one revokes the old one.",
+        "fr": "Généré sur llamalab.com/automate/cloud. Conservé par Gladys, jamais écrit dans les journaux. Un nouveau révoque l'ancien.",
+        "de": "Auf llamalab.com/automate/cloud erzeugt. Von Gladys gespeichert, nie in die Protokolle geschrieben. Ein neues widerruft das alte.",
+        "es": "Generado en llamalab.com/automate/cloud. Lo guarda Gladys, nunca se escribe en los registros. Uno nuevo revoca el anterior."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "account",
+      "type": "string",
+      "label": {
+        "en": "Google account of the phones",
+        "fr": "Compte Google des téléphones",
+        "de": "Google-Konto der Telefone",
+        "es": "Cuenta de Google de los teléfonos"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "The account Automate uses on the phones that receive the messages.",
+        "fr": "Le compte qu'Automate utilise sur les téléphones qui reçoivent les messages.",
+        "de": "Das Konto, das Automate auf den empfangenden Telefonen nutzt.",
+        "es": "La cuenta que Automate usa en los teléfonos que reciben los mensajes."
+      },
+      "placeholder": {
+        "en": "address@gmail.com",
+        "fr": "adresse@gmail.com",
+        "de": "adresse@gmail.com",
+        "es": "direccion@gmail.com"
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "devices",
+      "type": "string",
+      "label": {
+        "en": "Devices (optional)",
+        "fr": "Appareils (facultatif)",
+        "de": "Geräte (optional)",
+        "es": "Dispositivos (opcional)"
+      },
+      "description": {
+        "en": "Name = Automate device, separated by semicolons, e.g. \"Kitchen = Google Pixel 8; Tablet = samsung SM-X200\". The device is case-sensitive, as Automate shows it.",
+        "fr": "Nom = appareil Automate, séparés par des points-virgules, par ex. « Cuisine = Google Pixel 8; Tablette = samsung SM-X200 ». L'appareil respecte la casse, comme Automate l'affiche.",
+        "de": "Name = Automate-Gerät, durch Semikolons getrennt, z. B. „Küche = Google Pixel 8; Tablet = samsung SM-X200“. Groß- und Kleinschreibung des Geräts wie in Automate.",
+        "es": "Nombre = dispositivo Automate, separados por punto y coma, p. ej. «Cocina = Google Pixel 8; Tableta = samsung SM-X200». El dispositivo distingue mayúsculas, como lo muestra Automate."
+      },
+      "placeholder": {
+        "en": "Kitchen = Google Pixel 8",
+        "fr": "Cuisine = Google Pixel 8",
+        "de": "Küche = Google Pixel 8",
+        "es": "Cocina = Google Pixel 8"
+      },
+      "required": false
+    },
+    {
+      "key": "priority",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Default priority",
+        "fr": "Priorité par défaut",
+        "de": "Standardpriorität",
+        "es": "Prioridad predeterminada"
+      },
+      "description": {
+        "en": "High wakes the phone: use it sparingly, Google may throttle it.",
+        "fr": "Haute réveille le téléphone : à utiliser avec parcimonie, Google peut la limiter.",
+        "de": "Hoch weckt das Telefon: sparsam verwenden, Google kann sie drosseln.",
+        "es": "Alta despierta el teléfono: úsela con moderación, Google puede limitarla."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "normal",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "normal",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale",
+            "de": "Normal",
+            "es": "Normal"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "en": "High (wakes the phone)",
+            "fr": "Haute (réveille le téléphone)",
+            "de": "Hoch (weckt das Telefon)",
+            "es": "Alta (despierta el teléfono)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
+      "key": "daily_limit",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Daily cap (messages per 24 h)",
+        "fr": "Plafond quotidien (messages sur 24 h)",
+        "de": "Tageslimit (Nachrichten pro 24 h)",
+        "es": "Límite diario (mensajes en 24 h)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Beyond it, nothing is sent until the oldest message is 24 h old. Protects the phone from a scene that loops.",
+        "fr": "Au-delà, rien n'est envoyé jusqu'à ce que le plus ancien message ait 24 h. Protège le téléphone d'une scène qui boucle.",
+        "de": "Darüber hinaus wird nichts gesendet, bis die älteste Nachricht 24 h alt ist. Schützt das Telefon vor einer Szene in Endlosschleife.",
+        "es": "Por encima, no se envía nada hasta que el mensaje más antiguo tenga 24 h. Protege el teléfono de una escena en bucle."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 100,
+      "min": 1,
+      "max": 10000
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
+      "description": {
+        "en": "Used for the test message, the errors of the triggers and the note replacing an image.",
+        "fr": "Pour le message de test, les erreurs des déclencheurs et la note qui remplace une image.",
+        "de": "Für die Testnachricht, die Fehler der Auslöser und den Hinweis anstelle eines Bildes.",
+        "es": "Para el mensaje de prueba, los errores de los disparadores y la nota que sustituye una imagen."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Send a test message",
+        "fr": "Envoyer un message de test",
+        "de": "Testnachricht senden",
+        "es": "Enviar un mensaje de prueba"
+      },
+      "description": {
+        "en": "Sends a test message to every device of the account: a flow with a \"Cloud message receive\" block gets it.",
+        "fr": "Envoie un message de test à tous les appareils du compte : un flux avec un bloc « Cloud message receive » le reçoit.",
+        "de": "Sendet eine Testnachricht an alle Geräte des Kontos: Ein Flow mit einem „Cloud message receive“-Block empfängt sie.",
+        "es": "Envía un mensaje de prueba a todos los dispositivos de la cuenta: un flujo con un bloque «Cloud message receive» lo recibe."
+      },
       "timeout_seconds": 30
-    },
+    }
+  ],
+  "scene_actions": [
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "send_message",
+      "label": {
+        "en": "Send an Automate message",
+        "fr": "Envoyer un message Automate",
+        "de": "Automate-Nachricht senden",
+        "es": "Enviar un mensaje de Automate"
+      },
+      "description": {
+        "en": "Sends a text or JSON payload to the \"Cloud message receive\" block of a flow on your phone.",
+        "fr": "Envoie un contenu texte ou JSON au bloc « Cloud message receive » d'un flux sur votre téléphone.",
+        "de": "Sendet Text oder JSON an den „Cloud message receive“-Block eines Flows auf deinem Telefon.",
+        "es": "Envía un contenido de texto o JSON al bloque «Cloud message receive» de un flujo en su teléfono."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Nachricht",
+            "es": "Mensaje"
+          },
+          "description": {
+            "en": "The payload the flow receives, 2 KB at most.",
+            "fr": "Le contenu que reçoit le flux, 2 Ko au plus.",
+            "de": "Die Nutzlast, die der Flow erhält, höchstens 2 KB.",
+            "es": "El contenido que recibe el flujo, 2 KB como máximo."
+          },
+          "placeholder": {
+            "en": "open_garage",
+            "fr": "ouvrir_garage",
+            "de": "garage_oeffnen",
+            "es": "abrir_garaje"
+          },
           "required": true
+        },
+        {
+          "key": "format",
+          "type": "select",
+          "label": {
+            "en": "Format (optional)",
+            "fr": "Format (facultatif)",
+            "de": "Format (optional)",
+            "es": "Formato (opcional)"
+          },
+          "description": {
+            "en": "Empty: text. JSON: the flow receives a dictionary or a list.",
+            "fr": "Vide : texte. JSON : le flux reçoit un dictionnaire ou une liste.",
+            "de": "Leer: Text. JSON: Der Flow erhält ein Wörterbuch oder eine Liste.",
+            "es": "Vacío: texto. JSON: el flujo recibe un diccionario o una lista."
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "text",
+              "label": {
+                "en": "Text",
+                "fr": "Texte",
+                "de": "Text",
+                "es": "Texto"
+              }
+            },
+            {
+              "value": "json",
+              "label": {
+                "en": "JSON",
+                "fr": "JSON",
+                "de": "JSON",
+                "es": "JSON"
+              }
+            }
+          ]
+        },
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Device (optional)",
+            "fr": "Appareil (facultatif)",
+            "de": "Gerät (optional)",
+            "es": "Dispositivo (opcional)"
+          },
+          "description": {
+            "en": "A name of the device list of the configuration. Empty: every device of the account.",
+            "fr": "Un nom de la liste des appareils de la configuration. Vide : tous les appareils du compte.",
+            "de": "Ein Name aus der Geräteliste der Konfiguration. Leer: alle Geräte des Kontos.",
+            "es": "Un nombre de la lista de dispositivos de la configuración. Vacío: todos los dispositivos de la cuenta."
+          },
+          "required": false
+        },
+        {
+          "key": "priority",
+          "type": "select",
+          "label": {
+            "en": "Priority (optional)",
+            "fr": "Priorité (facultative)",
+            "de": "Priorität (optional)",
+            "es": "Prioridad (opcional)"
+          },
+          "description": {
+            "en": "Empty: the priority of the configuration.",
+            "fr": "Vide : la priorité de la configuration.",
+            "de": "Leer: die Priorität der Konfiguration.",
+            "es": "Vacío: la prioridad de la configuración."
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "normal",
+              "label": {
+                "en": "Normal",
+                "fr": "Normale",
+                "de": "Normal",
+                "es": "Normal"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "en": "High (wakes the phone)",
+                "fr": "Haute (réveille le téléphone)",
+                "de": "Hoch (weckt das Telefon)",
+                "es": "Alta (despierta el teléfono)"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "delivery_failed",
+      "label": {
+        "en": "Automate message not sent",
+        "fr": "Message Automate non envoyé",
+        "de": "Automate-Nachricht nicht gesendet",
+        "es": "Mensaje de Automate no enviado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A message could not be sent. At most once per reason every 15 minutes.",
+        "fr": "Un message n'a pas pu être envoyé. Au plus une fois par raison toutes les 15 minutes.",
+        "de": "Eine Nachricht konnte nicht gesendet werden. Höchstens einmal pro Grund alle 15 Minuten.",
+        "es": "No se ha podido enviar un mensaje. Como máximo una vez por motivo cada 15 minutos."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "configuration",
+              "label": {
+                "en": "Configuration incomplete",
+                "fr": "Configuration incomplète",
+                "de": "Konfiguration unvollständig",
+                "es": "Configuración incompleta"
+              }
+            },
+            {
+              "value": "secret",
+              "label": {
+                "en": "Secret refused",
+                "fr": "Secret refusé",
+                "de": "Geheimnis abgelehnt",
+                "es": "Secreto rechazado"
+              }
+            },
+            {
+              "value": "message",
+              "label": {
+                "en": "Message refused",
+                "fr": "Message refusé",
+                "de": "Nachricht abgelehnt",
+                "es": "Mensaje rechazado"
+              }
+            },
+            {
+              "value": "daily_limit",
+              "label": {
+                "en": "Daily cap reached",
+                "fr": "Plafond quotidien atteint",
+                "de": "Tageslimit erreicht",
+                "es": "Límite diario alcanzado"
+              }
+            },
+            {
+              "value": "throttled",
+              "label": {
+                "en": "Too many messages for Automate",
+                "fr": "Trop de messages pour Automate",
+                "de": "Zu viele Nachrichten für Automate",
+                "es": "Demasiados mensajes para Automate"
+              }
+            },
+            {
+              "value": "unreachable",
+              "label": {
+                "en": "llamalab.com unreachable",
+                "fr": "llamalab.com injoignable",
+                "de": "llamalab.com nicht erreichbar",
+                "es": "llamalab.com inaccesible"
+              }
+            },
+            {
+              "value": "uncertain",
+              "label": {
+                "en": "No clear answer (maybe sent)",
+                "fr": "Pas de réponse claire (peut-être parti)",
+                "de": "Keine klare Antwort (vielleicht gesendet)",
+                "es": "Sin respuesta clara (quizá enviado)"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
+          "key": "origin",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "gladys_message",
+              "label": {
+                "en": "A Gladys message",
+                "fr": "Un message de Gladys",
+                "de": "Eine Gladys-Nachricht",
+                "es": "Un mensaje de Gladys"
+              }
+            },
+            {
+              "value": "scene_action",
+              "label": {
+                "en": "The Automate scene action",
+                "fr": "L'action de scène Automate",
+                "de": "Die Automate-Szenenaktion",
+                "es": "La acción de escena de Automate"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "reason",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "string",
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Error",
+            "fr": "Erreur",
+            "de": "Fehler",
+            "es": "Error"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
+    },
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "daily_limit_reached",
+      "label": {
+        "en": "Automate daily cap reached",
+        "fr": "Plafond quotidien Automate atteint",
+        "de": "Automate-Tageslimit erreicht",
+        "es": "Límite diario de Automate alcanzado"
       },
-      "timeout_seconds": 15,
-      "fields": [
+      "description": {
+        "en": "The messages of the last 24 h reached the cap of the configuration. Once, until the count drops below.",
+        "fr": "Les messages des dernières 24 h ont atteint le plafond de la configuration. Une fois, jusqu'à ce que le compte redescende.",
+        "de": "Die Nachrichten der letzten 24 h haben das Limit der Konfiguration erreicht. Einmal, bis die Zahl wieder sinkt.",
+        "es": "Los mensajes de las últimas 24 h han alcanzado el límite de la configuración. Una vez, hasta que el número baje."
+      },
+      "variables": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "limit",
+          "type": "number",
+          "label": {
+            "en": "Daily cap",
+            "fr": "Plafond quotidien",
+            "de": "Tageslimit",
+            "es": "Límite diario"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "automate",
+      "label": {
+        "en": "LlamaLab Automate",
+        "fr": "LlamaLab Automate",
+        "de": "LlamaLab Automate",
+        "es": "LlamaLab Automate"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "State of the integration, messages sent over 24 h against the cap, and a test button.",
+        "fr": "État de l'intégration, messages envoyés sur 24 h face au plafond, et bouton de test.",
+        "de": "Status der Integration, in 24 h gesendete Nachrichten gegenüber dem Limit und ein Testknopf.",
+        "es": "Estado de la integración, mensajes enviados en 24 h frente al límite y un botón de prueba."
+      },
+      "icon": "send",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "show_last_failure",
+          "type": "boolean",
+          "label": {
+            "en": "Show the last failure",
+            "fr": "Afficher le dernier échec",
+            "de": "Letzten Fehler anzeigen",
+            "es": "Mostrar el último fallo"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_test_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the test button",
+            "fr": "Afficher le bouton de test",
+            "de": "Testknopf anzeigen",
+            "es": "Mostrar el botón de prueba"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

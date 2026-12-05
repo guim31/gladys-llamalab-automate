@@ -1,0 +1,160 @@
+# LlamaLab Automate
+
+Starte [Automate](https://llamalab.com/automate/)-Flows auf deinem
+Android-Telefon aus Gladys: Eine Szene sendet eine Nachricht (Text oder JSON)
+über den offiziellen Cloud-Nachrichtendienst von LlamaLab, und ein Flow, der
+mit einem **Cloud message receive**-Block beginnt, reagiert darauf
+(Benachrichtigung anzeigen, Taschenlampe einschalten, App öffnen, etwas
+sagen…). Gladys kann dir auf diesem Weg auch ihre eigenen Nachrichten senden.
+
+> **Ohne die Hardware entwickelt: Rückmeldungen willkommen.** Diese Integration
+> wurde gegen den echten Endpunkt von LlamaLab getestet (fehlende Felder,
+> abgelehntes Geheimnis), aber ohne das Geheimnis eines echten Kontos, ohne
+> Android-Telefon mit Automate und ohne echte Gladys-Installation: Das
+> erfolgreiche Senden wurde gegen einen simulierten Endpunkt getestet, der
+> nach der Dokumentation von LlamaLab gebaut ist. Wenn etwas nicht wie
+> beschrieben funktioniert, sag es bitte im
+> [Gladys-Forum](https://community.gladysassistant.com) oder in den
+> [Issues](https://github.com/guim31/gladys-llamalab-automate/issues).
+
+## Was du brauchst
+
+- Gladys Assistant 5.1.0 oder neuer, mit Internetzugang.
+- Die App **Automate** (LlamaLab) auf jedem Android-Telefon oder -Tablet, das
+  die Nachrichten empfängt, aus Google Play, mit funktionierenden Google
+  Play-Diensten.
+- Das **Google-Konto**, das Automate auf diesen Telefonen nutzt.
+- Ein **Geheimnis**: Klicke auf
+  [llamalab.com/automate/cloud](https://llamalab.com/automate/cloud/) auf die
+  Schaltfläche neben **Secret**, melde dich mit einem Google-Konto an und
+  kopiere das angezeigte Geheimnis. Ein neues zu erzeugen widerruft das alte;
+  du kannst es auch in den Sicherheitseinstellungen deines Google-Kontos
+  widerrufen.
+
+## Einrichtung
+
+Installiere die Integration über **Integrationen → Von GitHub installieren**
+mit der Adresse `https://github.com/guim31/gladys-llamalab-automate` und fülle
+dann ihre Konfiguration aus:
+
+| Feld                      | Was einzugeben ist                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Geheimnis                 | Das auf llamalab.com erzeugte Geheimnis. Nie in die Protokolle geschrieben.                                 |
+| Google-Konto der Telefone | Das Konto, das Automate auf den Telefonen nutzt, z. B. `adresse@gmail.com`.                                 |
+| Geräte (optional)         | Kurze Namen für deine Geräte: `Küche = Google Pixel 8; Tablet = samsung SM-X200`.                           |
+| Standardpriorität         | Normal oder Hoch: Hoch weckt das Telefon, sparsam verwenden (Akku, und Google kann sie drosseln).           |
+| Tageslimit                | Die meisten Nachrichten in 24 Stunden (standardmäßig 100): schützt das Telefon vor einer Szene in Schleife. |
+| Sprache                   | Sprache der Testnachricht, der Fehler für die Auslöser und des Hinweises zu Bildern.                        |
+
+Das Gerät ist das, was Automate die „Marke“ des Geräts nennt: der Hersteller,
+dann das Modell, mit Groß- und Kleinschreibung (zum Beispiel `Google Pixel 8`).
+Im Zweifel sende von diesem Telefon eine Nachricht mit einem **Cloud message
+send**-Block: Die Ausgabe **From device** des empfangenden Blocks zeigt es.
+Ohne Gerät geht eine Nachricht an alle Geräte des Kontos.
+
+### Der Empfangs-Flow
+
+Erstelle in Automate einen Flow, starte ihn und lass ihn laufen:
+
+```
+Flow beginning
+     │
+     ▼
+Cloud message receive          To Google account: dein Konto
+     │                         Payload → Variable: payload
+     ▼
+Notification show              Title: „Gladys“   Message: payload
+     │
+     └──────────► zurück zu „Cloud message receive“
+```
+
+1. Füge einen **Cloud message receive**-Block hinzu, wähle das Google-Konto und
+   trage bei **Payload** einen Variablennamen ein, `payload`.
+2. Verbinde ihn mit dem, was die Nachricht tun soll: **Notification show** mit
+   `payload` als Nachricht, oder ein **Expression true?**-Block, der
+   `payload = "garage_oeffnen"` prüft, um zwischen mehreren Aktionen zu wählen.
+   Eine JSON-Nachricht kommt als Wörterbuch an: `payload["action"]`.
+3. Verbinde das Ende wieder mit **Cloud message receive**, damit der Flow auf
+   die nächste Nachricht wartet.
+
+Drücke dann in der Konfiguration der Integration auf **Testnachricht senden**:
+Der Flow erhält `Testnachricht von Gladys` (in der Sprache der Integration).
+
+## Was Gladys sendet
+
+- **Deine Gladys-Nachrichten** (die Nachrichten deiner Szenen, die Antworten von
+  Gladys, ihre Systemnachrichten): nur wenn du **Meine Gladys-Nachrichten an
+  Automate senden** in deinem Gladys-Profil einschaltest, im Automate-Block von
+  „Mein Konto“. Dort kannst du ein anderes Google-Konto, ein Gerät der Liste
+  und eine Priorität angeben. Die Nachricht kommt als Text an; über 2 KB wird
+  sie mit „…“ gekürzt, und ein Kamerabild wird durch einen kurzen Hinweis
+  ersetzt (2 KB können es nicht fassen).
+- **Die Nachrichten der Szenenaktion**, als Text oder JSON.
+- **Die Testnachricht** der Konfiguration und des Dashboards.
+
+## Dashboard
+
+Das Widget **LlamaLab Automate** zeigt, ob die Integration bereit ist (oder
+welche Einstellung fehlt, oder ob Automate das Geheimnis abgelehnt hat), die in
+den letzten 24 Stunden gesendeten Nachrichten gegenüber dem Tageslimit, die
+Uhrzeit der letzten, den letzten Fehler und eine Schaltfläche **Test senden**.
+Die Fehlerzeile und die Schaltfläche lassen sich in den Einstellungen des
+Widgets einzeln ausblenden.
+
+## Szenen
+
+### Auslöser
+
+- **Automate-Nachricht nicht gesendet**: Eine Nachricht einer Szene oder von
+  Gladys konnte nicht gesendet werden. Filter: der Grund (Konfiguration
+  unvollständig, Geheimnis abgelehnt, Nachricht abgelehnt, Tageslimit erreicht,
+  zu viele Nachrichten für Automate, llamalab.com nicht erreichbar, keine klare
+  Antwort) und der Absender. Variablen: `reason`, `origin`, `error`. Höchstens
+  einmal pro Grund alle 15 Minuten, damit eine Szene, die darauf antwortet,
+  keine Schleife bildet.
+- **Automate-Tageslimit erreicht**: Die Nachrichten der letzten 24 Stunden haben
+  das Limit der Konfiguration erreicht. Einmal, bis die Zahl wieder sinkt.
+  Variable: `limit`.
+
+### Aktionen
+
+**Automate-Nachricht senden**: die Nachricht (höchstens 2 KB, Variablen der
+Szene erlaubt), ihr Format (standardmäßig Text, oder JSON), das Gerät (ein Name
+der Liste, oder leer für alle Geräte) und die Priorität (leer: die der
+Konfiguration). Ein Fehler endet mit einer roten Meldung, die den Grund nennt.
+
+### Szenen-Ideen
+
+- Bei Sonnenuntergang `licht_an` an das Tablet im Wohnzimmer senden: Sein Flow
+  schaltet den Bildschirm ein und öffnet das Dashboard.
+- Wenn der Alarm ausgelöst wird, `{"action":"alarm","raum":"garage"}` als JSON
+  mit der Priorität Hoch senden: Der Flow spielt einen Ton und zeigt den Raum.
+- Mit **Automate-Nachricht nicht gesendet** dir selbst eine Gladys-Nachricht
+  über einen anderen Kanal schicken (Telegram, E-Mail).
+
+## Fehlerbehebung
+
+- **„Geheimnis von Automate abgelehnt“**: Das Geheimnis wurde widerrufen (ein
+  neues wurde erzeugt, oder der Zugriff wurde im Google-Konto entfernt).
+  Erzeuge eines auf llamalab.com und füge es in die Konfiguration ein.
+- **Gesendet, aber auf dem Telefon passiert nichts**: Der Flow muss laufen, sein
+  **Cloud message receive**-Block auf dem richtigen Google-Konto; das Gerät der
+  Nachricht muss genau so geschrieben sein, wie Automate es anzeigt (mit Groß-
+  und Kleinschreibung). Versuche es ohne Gerät. Energiesparfunktionen können
+  eine Nachricht mit normaler Priorität verzögern.
+- **„Keine klare Antwort von Automate“**: Die Anfrage ging raus, aber es kam
+  keine Antwort zurück. Die Nachricht ist vielleicht angekommen: Die Integration sendet sie nicht
+  erneut gesendet, damit ein Flow nie versehentlich zweimal läuft.
+- **„Tageslimit der Konfiguration erreicht“**: Erhöhe das Limit oder suche die
+  Szene, die zu oft sendet.
+
+## Grenzen
+
+- Die Nachrichten laufen über die Server von LlamaLab und Google: Auf beiden
+  Seiten ist Internet nötig, und sie sind **nicht Ende-zu-Ende-verschlüsselt**
+  (Warnung von LlamaLab selbst). Schicke darin keine Geheimnisse.
+- Höchstens 2 KB pro Nachricht. LlamaLab veröffentlicht keine weitere Grenze;
+  Google kann Nachrichten mit hoher Priorität drosseln. Automate kann eine
+  Nachricht doppelt zustellen.
+- Nur Senden: Ein Flow kann Gladys über diese Integration nicht antworten.
+- Nicht mit LlamaLab verbunden. Automate ist eine Marke von LlamaLab.
