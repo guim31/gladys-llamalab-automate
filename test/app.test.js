@@ -159,7 +159,10 @@ test('a refused secret turns the status red until Automate takes a message', asy
   assert.match(world.fake.connectionStatus.message.de, /Geheimnis von Automate abgelehnt/);
   const [event] = events(world.fake, TRIGGERS.FAILED);
   assert.equal(event.data.reason, 'secret');
-  assert.equal((await rows(world)).components[0].items[0].value, 'Secret refused');
+  assert.deepEqual(
+    (await rows(world)).components[0].items.map((item) => item.value),
+    ['Secret refused', '0 / 100', 'Never'],
+  );
   // A refused message is not counted.
   assert.equal(world.app.history.count(), 0);
 

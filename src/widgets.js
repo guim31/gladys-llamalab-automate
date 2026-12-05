@@ -162,7 +162,8 @@ export function buildWidgetContent(
       color: WIDGET_COLORS.NEUTRAL,
     },
   ];
-  if (showFailure && lastError) {
+  // A refused secret is already the state row: not said twice.
+  if (showFailure && lastError && lastError.kind !== ERROR_KINDS.SECRET_REFUSED) {
     items.push({
       label: pick(TEXT.lastError, language),
       value: pick(REASON_TEXT[failureReason(lastError.kind)], language),
